@@ -17,6 +17,20 @@ Set when you send your **first message** (a one-line warm-up message is enough) 
 
 Four cards under the ruler sum it up: how many fresh windows you get, when the first refill lands, how many windows touch busy hours, and when to start heavy work.
 
+### Day, week, month and year views
+Tabs above the timeline switch between four views. They all use your sliders and country, and the page remembers the last tab you used.
+
+- **Day**: the 24-hour timeline above.
+- **Week**: the next 7 days as mini timelines, with weekday busy hours hatched and a yellow mark at your weekly reset.
+- **Month**: a calendar with one square per window. Striped squares touch busy hours, and weekly reset days are tagged.
+- **Year**: one bar per month comparing windows on your schedule with the clock maximum if you used Claude non-stop (4.8 a day, 1,752 a year).
+
+![Week view](docs/view-week.png)
+![Month view](docs/view-month.png)
+![Year view](docs/view-year.png)
+
+The counts repeat the same daily schedule every day. In practice the weekly limit caps you before the clock does.
+
 ### Country and time zone picker
 Click the country under the title to open a searchable list of about 100 countries and regions, each with its UTC offset. The page picks your country from your device's time zone, with no location permission prompt. If you choose a different one, the page remembers it.
 

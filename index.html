@@ -46,6 +46,40 @@ input[type=range]{width:100%;accent-color:var(--ink);height:28px}
 .nowlab{position:absolute;top:96px;font-size:13px;font-weight:600;background:var(--yel);color:#111;padding:1px 6px;transform:translateX(-50%);white-space:nowrap}
 .legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--mute);margin-top:10px}
 .sw{display:inline-block;width:16px;height:12px;vertical-align:-1px;margin-right:6px;border:1px solid var(--line)}
+.views{display:flex;gap:0;margin-top:28px;border-bottom:1px solid var(--ink);overflow-x:auto}
+.views button{font:inherit;font-size:16px;font-weight:600;padding:10px 18px;min-height:44px;border:0;background:transparent;color:var(--mute);cursor:pointer;border-bottom:4px solid transparent;margin-bottom:-1px}
+.views button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--yel)}
+.views button:focus-visible{outline:3px solid var(--yel);outline-offset:-3px}
+.vsum{margin:18px 0 14px;font-size:17px}
+.vsum b{font-size:22px;font-variant-numeric:tabular-nums}
+.wrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.5em;gap:12px;align-items:center;padding:5px 0}
+.wrow .lab{font-size:14px;font-weight:600;white-space:nowrap}
+.wrow .lab small{display:block;font-weight:400;color:var(--mute)}
+.wrow .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.wrow.today .lab{color:var(--ink)}
+.wrow.today .mtrack{outline:2px solid var(--yel)}
+.mtrack{position:relative;height:30px;background:var(--soft);border:1px solid var(--line)}
+.mtrack .peak,.mtrack .mwin,.mtrack .rst{position:absolute;top:0;bottom:0}
+.mwin{top:5px!important;bottom:5px!important;background:var(--block);border-right:2px solid var(--soft)}
+.rst{width:4px;background:var(--yel);box-shadow:0 0 0 1px #111;top:-4px!important;bottom:-4px!important}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .dh{font-size:13px;font-weight:600;color:var(--mute);padding:0 4px}
+.cal .c{border:1px solid var(--line);padding:6px;min-height:78px;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.cal .c b{font-size:15px}
+.cal .c.we{background:var(--soft)}
+.cal .c.today{outline:3px solid var(--yel);outline-offset:-2px}
+.cal .c.past{opacity:.5}
+.dots{display:flex;flex-wrap:wrap;gap:3px}
+.dots i{width:10px;height:10px;background:var(--block)}
+.dots i.pk{background:repeating-linear-gradient(135deg,var(--block) 0 2px,transparent 2px 4px);outline:1px solid var(--block);outline-offset:-1px}
+.cal .tag{background:var(--yel);color:#111;font-weight:600;padding:0 3px;align-self:flex-start;white-space:nowrap}
+.yrow{display:grid;grid-template-columns:3em minmax(0,1fr) 7.5em;gap:12px;align-items:center;padding:4px 0}
+.ybar{position:relative;height:26px;background:var(--soft)}
+.ybar i{position:absolute;left:0;top:0;bottom:0}
+.ybar i.max{background:var(--plane)}
+.ybar i.mine{background:var(--block);top:5px;bottom:5px}
+.yrow .n{font-variant-numeric:tabular-nums;font-size:14px;text-align:right;white-space:nowrap}
+.yrow.cur{font-weight:600}
 .plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px;margin-top:22px}
 .card{border:1px solid var(--line);padding:12px 14px}
 .card .t{font-size:28px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -84,7 +118,7 @@ a{color:var(--ink)}
 .tzpop li.hi{background:var(--soft)}
 .tzpop .none{color:var(--mute);cursor:default}
 @media(max-width:820px){.top,.two{grid-template-columns:minmax(0,1fr)}.two{gap:28px}}
-@media(max-width:600px){.hours span:nth-child(even){display:none}.day{padding:6px 2px}.day.reset .tag{font-size:12px;line-height:1.2}.win{font-size:12px;padding:4px}.win span{display:none}.track{height:110px}.nowlab{top:88px}}
+@media(max-width:600px){.wrow{grid-template-columns:4.2em minmax(0,1fr) 2em;gap:8px}.wrow .lab small{font-size:12px}.cal .c{min-height:64px;padding:3px}.dots i{width:7px;height:7px}.cal .tag{font-size:11px}.cal .dh{font-size:12px;padding:0}.yrow{grid-template-columns:2.4em minmax(0,1fr) 5.6em;gap:8px}.yrow .n{font-size:12px}.views button{padding:10px 14px}.hours span:nth-child(even){display:none}.day{padding:6px 2px}.day.reset .tag{font-size:12px;line-height:1.2}.win{font-size:12px;padding:4px}.win span{display:none}.track{height:110px}.nowlab{top:88px}}
 </style>
 </head>
 <body>
@@ -108,6 +142,10 @@ a{color:var(--ink)}
     </div>
   </div>
 
+  <div class="views" role="tablist" aria-label="View">
+    <button role="tab" data-v="day">Day</button><button role="tab" data-v="week">Week</button><button role="tab" data-v="month">Month</button><button role="tab" data-v="year">Year</button>
+  </div>
+  <div id="vDay">
   <div class="ruler" aria-label="24-hour timeline">
     <div class="hours" id="hours"></div>
     <div class="track" id="track"></div>
@@ -120,6 +158,12 @@ a{color:var(--ink)}
   </div>
 
   <div class="plan" id="plan"></div>
+  </div>
+  <div id="vWeek" hidden><p class="vsum" id="wkSum"></p><div id="wkRows"></div>
+    <div class="legend"><span><i class="sw" style="background:var(--block)"></i>5-hour window</span><span><i class="sw" style="background:repeating-linear-gradient(135deg,#888 0 2px,transparent 2px 6px)"></i>Weekday busy hours</span><span><i class="sw" style="background:var(--yel)"></i>Weekly reset</span></div></div>
+  <div id="vMonth" hidden><p class="vsum" id="moSum"></p><div class="cal" id="cal"></div></div>
+  <div id="vYear" hidden><p class="vsum" id="yrSum"></p><div id="yrRows"></div>
+    <div class="legend"><span><i class="sw" style="background:var(--block)"></i>Windows on your schedule</span><span><i class="sw" style="background:var(--plane)"></i>Clock maximum if used non-stop (4.8 a day)</span></div></div>
 </div></div>
 
 <div class="band" style="background:var(--soft)"><div class="wrap two">
@@ -215,11 +259,50 @@ function draw(){
   ];
   $('tips').innerHTML=tips.map(t=>`<li>${t}</li>`).join('');
   $('tzName').textContent=zname;document.querySelectorAll('.cn').forEach(e=>e.textContent=zname);$('pkText').textContent=fmt(pk)+' to '+fmt(pk+6);
+  renderViews(wins,s,end,pk);
   save();
+}
+let view='day';try{view=localStorage.getItem('limitView')||'day'}catch(e){}
+function setView(v){view=v;document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));$('vDay').hidden=v!=='day';$('vWeek').hidden=v!=='week';$('vMonth').hidden=v!=='month';$('vYear').hidden=v!=='year';try{localStorage.setItem('limitView',v)}catch(e){}}
+document.querySelectorAll('.views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dayOf=(y,m,d)=>{const t=new Date(Date.UTC(y,m,d));return {y:t.getUTCFullYear(),m:t.getUTCMonth(),d:t.getUTCDate(),dow:(t.getUTCDay()+6)%7}};
+function renderViews(wins,s,end,pk){
+  const p=parts(tz);const Y=+p.year,M=p.month-1,D=+p.day;
+  const perDay=wins.length,rd=+$('rday').value,rh=+$('rhour').value;
+  const peakDay=dow=>dow<5;
+  const winTouchesPeak=w=>{for(let t=w[0];t<w[1];t+=.5)if(((t-pk)%24+24)%24<6)return true;return false};
+  const pkWins=wins.filter(winTouchesPeak).length;
+  const mseg=(a,b,cls)=>{a=((a%24)+24)%24;let len=b-a;if(len<=0)len+=24;return a+len<=24?`<i class="${cls}" style="left:${pct(a)};width:${pct(len)}"></i>`:`<i class="${cls}" style="left:${pct(a)};width:${pct(24-a)}"></i><i class="${cls}" style="left:0;width:${pct(a+len-24)}"></i>`};
+  // week
+  let rows='',wkTotal=0;
+  for(let i=0;i<7;i++){const q=dayOf(Y,M,D+i);wkTotal+=perDay;
+    let t='';if(peakDay(q.dow))t+=mseg(pk,pk+6,'peak');
+    wins.forEach(w=>t+=mseg(w[0],Math.min(w[1],end),'mwin'));
+    if(q.dow===rd)t+=`<i class="rst" style="left:${pct(rh)}" title="Weekly reset"></i>`;
+    rows+=`<div class="wrow${i===0?' today':''}"><div class="lab">${days[q.dow]} ${q.d} ${MON[q.m]}<small>${i===0?'today':q.dow===rd?'weekly reset '+fmt(rh):peakDay(q.dow)?'weekday':'weekend'}</small></div><div class="mtrack">${t}</div><div class="n">${perDay}</div></div>`}
+  $('wkRows').innerHTML=rows;
+  $('wkSum').innerHTML=`Next 7 days: <b>${wkTotal}</b> windows on your schedule, out of <b>33.6</b> if you used Claude non-stop. The weekly limit refills on ${days[rd]} at ${fmt(rh)}.`;
+  // month
+  const dim=new Date(Date.UTC(Y,M+1,0)).getUTCDate(),first=dayOf(Y,M,1).dow;
+  let cal=days.map(d=>`<div class="dh">${d}</div>`).join('')+'<div></div>'.repeat(first);let moTotal=0,moLeft=0,resets=0;
+  for(let d=1;d<=dim;d++){const q=dayOf(Y,M,d);moTotal+=perDay;if(d>=D)moLeft+=perDay;if(q.dow===rd)resets++;
+    const pkN=peakDay(q.dow)?pkWins:0;
+    cal+=`<div class="c${q.dow>4?' we':''}${d===D?' today':''}${d<D?' past':''}"><b>${d}</b><div class="dots">${wins.map((w,i)=>`<i class="${i>=perDay-pkN&&pkN?'pk':''}"></i>`).join('')}</div>${q.dow===rd?`<span class="tag">Reset ${fmt(rh)}</span>`:''}</div>`}
+  $('cal').innerHTML=cal;
+  $('moSum').innerHTML=`${MON[M]} ${Y}: <b>${moTotal}</b> windows on your schedule (${moLeft} left from today), out of <b>${+(dim*4.8).toFixed(1)}</b> non-stop. The weekly limit refills ${resets} times this month. Striped squares touch weekday busy hours.`;
+  // year
+  let yr='',yTot=0;const ydays=m=>new Date(Date.UTC(Y,m+1,0)).getUTCDate();const maxM=31*4.8;
+  for(let m=0;m<12;m++){const n=ydays(m),mine=n*perDay,mx=n*4.8;yTot+=mine;
+    yr+=`<div class="yrow${m===M?' cur':''}"><div>${MON[m]}</div><div class="ybar"><i class="max" style="width:${mx/maxM*100}%"></i><i class="mine" style="width:${mine/maxM*100}%"></i></div><div class="n">${mine} of ${+mx.toFixed(1)}</div></div>`}
+  const yd=(Y%4===0&&Y%100!==0)||Y%400===0?366:365;
+  $('yrRows').innerHTML=yr;
+  $('yrSum').innerHTML=`${Y}: <b>${yTot}</b> windows on your schedule, out of <b>${+(yd*4.8).toFixed(1)}</b> if used non-stop, with about 52 weekly refills. In practice the weekly limit caps you before the clock does.`;
 }
 ['start','awake','rday','rhour'].forEach(id=>$(id).addEventListener('input',draw));
 $('wd').onclick=()=>{weekday=true;draw()};$('we').onclick=()=>{weekday=false;draw()};
 weekday=nowMYT().dow<5;
+setView(['day','week','month','year'].includes(view)?view:'day');
 const btn=$('tzBtn'),pop=$('tzPop'),q=$('tzSearch'),list=$('tzList');let hi=0,shown=[];
 function renderList(){const t=q.value.trim().toLowerCase();shown=ZONES.filter(z=>!t||z[0].toLowerCase().includes(t)||z[1].toLowerCase().includes(t));hi=Math.min(hi,Math.max(shown.length-1,0));
   list.innerHTML=shown.length?shown.map((z,i)=>`<li role="option" data-i="${i}" aria-selected="${z[1]===tz}" class="${i===hi?'hi':''}"><span>${z[0]}${z[1]===devTz?' · this device':''}</span><small>${offLabel(z[1])}</small></li>`).join(''):'<li class="none">No match. Try a nearby country or city.</li>';
