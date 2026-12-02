@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="See how Claude 5-hour session windows and the weekly limit fall across your day, in your own time zone.">
+<title>Claude Limit Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work tool, calm and exact
+   IDEA a shift roster on a 24-hour ruler, like a railway timetable strip
+   PICTURE the day ruler with 5-hour windows as solid blocks, peak hours hatched, now marked in yellow
+   COLOUR white ground, black ink, concrete planes, safety yellow for "now" and the next reset
+   TYPE Hanken Grotesk 500 display + Hanken Grotesk text
+   LAYOUT title and controls on top, ruler full width beneath, then week strip and rules in two columns; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ededea);--mute:light-dark(#5b5b57,#a5a5a0);--plane:light-dark(#d8d8d4,#34342f);--soft:light-dark(#efefec,#252523);--block:light-dark(#111111,#ededea);--blockink:light-dark(#ffffff,#111111);--yel:#ffe600;--line:light-dark(#c9c9c4,#45453f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:500;font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
+h2{font-weight:600;font-size:22px;line-height:1.2;letter-spacing:-.01em;margin:0 0 10px}
+.lede{max-width:66ch;color:var(--mute);margin:0}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:end}
+.ctl{display:grid;gap:14px;background:var(--soft);border:1px solid var(--line);padding:16px 18px}
+.ctl label{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:15px}
+.ctl output{font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--ink);height:28px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:15px;padding:8px 14px;min-height:40px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.ruler{margin-top:28px;position:relative}
+.hours{position:relative;height:22px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.hours span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.track{position:relative;height:120px;background:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tick{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.peak{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 22%,transparent) 0 2px,transparent 2px 9px)}
+.sleep{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--plane) 70%,transparent)}
+.win{position:absolute;top:22px;height:56px;background:var(--block);color:var(--blockink);padding:6px 8px;font-size:13px;line-height:1.25;overflow:hidden;border-right:3px solid var(--bg)}
+.win b{display:block;font-size:15px}
+.win.next{outline:3px solid var(--yel);outline-offset:-3px}
+.now{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--yel);box-shadow:0 0 0 1px #111}
+.nowlab{position:absolute;top:96px;font-size:13px;font-weight:600;background:var(--yel);color:#111;padding:1px 6px;transform:translateX(-50%);white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--mute);margin-top:10px}
+.sw{display:inline-block;width:16px;height:12px;vertical-align:-1px;margin-right:6px;border:1px solid var(--line)}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px;margin-top:22px}
+.card{border:1px solid var(--line);padding:12px 14px}
+.card .t{font-size:28px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card p{margin:4px 0 0;font-size:15px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:14px 0 8px}
+.day{background:var(--soft);border:1px solid var(--line);padding:8px 6px;font-size:13px;text-align:center}
+.day b{display:block;font-size:15px}
+.day .bar{height:60px;margin-top:6px;background:var(--plane);position:relative}
+.day .bar i{position:absolute;left:0;right:0;bottom:0;background:var(--ink)}
+.day.reset{border:2px solid var(--ink)}
+.day.reset .tag{background:var(--yel);color:#111;font-weight:600;margin-top:6px;padding:1px 2px}
+select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:40px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+ul.rules{padding:0;margin:0;list-style:none}
+ul.rules li{padding:10px 0;border-top:1px solid var(--line)}
+.k{display:inline-block;font-size:13px;font-weight:600;padding:1px 7px;margin-right:6px;border:1px solid var(--ink)}
+.k.doc{background:var(--ink);color:var(--bg)}
+.k.est{background:var(--yel);color:#111;border-color:#111}
+.tips{counter-reset:t;padding:0;margin:0;list-style:none;display:grid;gap:10px}
+.tips li{padding:12px 14px;background:var(--soft);border-left:3px solid var(--ink)}
+.small{font-size:14px;color:var(--mute)}
+a{color:var(--ink)}
+.tzwrap{position:relative}
+.tzline{display:block;font-size:clamp(20px,2.2vw,26px);font-weight:500;letter-spacing:-.01em;line-height:1.3;margin-top:8px;color:var(--mute)}
+.tzline .tzbtn{color:var(--ink)}
+.tzbtn{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;padding:0 2px;cursor:pointer;border-bottom:3px solid var(--yel);display:inline-flex;align-items:center;gap:4px}
+.tzbtn:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.tzpop{position:absolute;z-index:5;left:0;top:100%;width:min(380px,100%);background:var(--bg);border:1px solid var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px}
+.tzpop input{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.tzpop ul{list-style:none;margin:8px 0 0;padding:0;max-height:300px;overflow-y:auto}
+.tzpop li{display:flex;justify-content:space-between;gap:12px;padding:9px 8px;cursor:pointer;font-size:15px}
+.tzpop li small{color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tzpop li[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tzpop li[aria-selected=true] small{color:var(--bg)}
+.tzpop li.hi{background:var(--soft)}
+.tzpop .none{color:var(--mute);cursor:default}
+@media(max-width:820px){.top,.two{grid-template-columns:minmax(0,1fr)}.two{gap:28px}}
+@media(max-width:600px){.hours span:nth-child(even){display:none}.day{padding:6px 2px}.day.reset .tag{font-size:12px;line-height:1.2}.win{font-size:12px;padding:4px}.win span{display:none}.track{height:110px}.nowlab{top:88px}}
+</style>
+</head>
+<body>
+
+<div class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <div class="tzwrap"><h1>Your Claude day<span class="tzline">in <button type="button" id="tzBtn" class="tzbtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="tzPop"><span id="tzName">Malaysia</span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button> time</span></h1>
+      <div id="tzPop" class="tzpop" hidden><input id="tzSearch" type="search" placeholder="Search a country or city" autocomplete="off" aria-label="Search a country or city"><ul id="tzList" role="listbox" aria-label="Countries"></ul></div></div>
+      <p class="lede">Each 5-hour session starts with your first message and refills in full five hours later. Pick when you send that first message, even a one-line ping, and see where your windows land, when each one refills, and which hours burn faster.</p>
+    </div>
+    <div class="ctl">
+      <label for="start">First message (warm-up ping) <output id="startOut"></output></label>
+      <input type="range" id="start" min="0" max="47" step="1" value="14">
+      <label for="awake">Stop using Claude at <output id="awakeOut"></output></label>
+      <input type="range" id="awake" min="0" max="47" step="1" value="47">
+      <div class="seg" role="group" aria-label="Day type">
+        <button id="wd" aria-pressed="true">Weekday</button>
+        <button id="we" aria-pressed="false">Weekend</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ruler" aria-label="24-hour timeline">
+    <div class="hours" id="hours"></div>
+    <div class="track" id="track"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--block)"></i>A 5-hour window, used back to back</span>
+      <span><i class="sw" style="background:repeating-linear-gradient(135deg,#888 0 2px,transparent 2px 6px)"></i>Weekday busy hours (limits drain faster)</span>
+      <span><i class="sw" style="background:var(--plane)"></i>Not using Claude</span>
+      <span><i class="sw" style="background:var(--yel)"></i>Now</span>
+    </div>
+  </div>
+
+  <div class="plan" id="plan"></div>
+</div></div>
+
+<div class="band" style="background:var(--soft)"><div class="wrap two">
+  <div>
+    <h2>The weekly limit sits over all of this</h2>
+    <p class="small" style="margin:0">Your weekly cap refills at one fixed day and time set for your account. Find yours under <a href="https://claude.ai/settings/usage">Settings, Usage</a> and set it here in <span class="cn"></span> time. If you switch country, it converts to the new time zone.</p>
+    <div class="row" style="margin-top:12px">
+      <select id="rday" aria-label="Weekly reset day"></select>
+      <select id="rhour" aria-label="Weekly reset time"></select>
+    </div>
+    <div class="week" id="week"></div>
+    <p class="small" style="margin:0">Bars show an even pace: about a seventh of the weekly cap per day, counting from your reset. If you are ahead of the bar mid-week, move big runs to after the reset. The day shown first is an example until you set yours.</p>
+  </div>
+  <div>
+    <h2>What is documented, and what is my guess</h2>
+    <ul class="rules">
+      <li><span class="k doc">Documented</span>The 5-hour period starts when you send your first message and resets in full five hours later.</li>
+      <li><span class="k doc">Documented</span>Weekly limits reset at a fixed time each week assigned to your account, no matter when you start using Claude. Some plans also have a separate weekly limit for Fable.</li>
+      <li><span class="k doc">Documented</span>claude.ai, Claude Code and the desktop app all draw from the same limits.</li>
+      <li><span class="k doc">Documented</span>Longer chats, bigger models and higher effort use more of the limit. Anthropic can adjust limits.</li>
+      <li><span class="k est">Reported</span>Weekdays 5 to 11 AM Pacific, sessions drain faster. That is <b id="pkText"></b> in <span class="cn"></span> today. It moves by an hour when US or local clocks change. This came from a Claude Code engineer's post in March 2026, not a help page.</li>
+      <li><span class="k est">Assumption</span>Windows here run back to back, as if you send a message the moment one resets. If you pause, the next window starts later.</li>
+    </ul>
+    <p class="small">Sources: <a href="https://support.claude.com/en/articles/11647753-usage-and-length-limits">Usage and length limits</a>, <a href="https://support.claude.com/en/articles/17007452">What is a limit reset</a>, <a href="https://www.techradar.com/ai-platforms-assistants/claude/claude-is-limiting-usage-more-aggressively-during-peak-hours-heres-what-changed">TechRadar on busy hours</a>. Checked 2 Dec 2026.</p>
+  </div>
+</div></div>
+
+<div class="band"><div class="wrap">
+  <h2>How to schedule around it</h2>
+  <ol class="tips" id="tips"></ol>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=h=>{h=((h%24)+24)%24;const H=Math.floor(h),M=Math.round((h-H)*60);const ap=H<12?'AM':'PM';const h12=H%12===0?12:H%12;return h12+(M?':'+String(M).padStart(2,'0'):'')+' '+ap};
+const pct=h=>(h/24*100)+'%';
+let weekday=true;
+const hrs=$('hours');
+hrs.innerHTML=[0,3,6,9,12,15,18,21,24].map(h=>`<span style="left:${pct(h)}">${h===24?'12 AM':fmt(h)}</span>`).join('');
+const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+$('rday').innerHTML=days.map((d,i)=>`<option value="${i}"${i===3?' selected':''}>${d}</option>`).join('');
+$('rhour').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}"${h===15?' selected':''}>${fmt(h)}</option>`).join('');
+try{const s=JSON.parse(localStorage.getItem('limitPlan')||'{}');if(s.tz&&ZONES.some(z=>z[1]===s.tz)){tz=s.tz;zname=ZONES.find(z=>z[1]===tz)[0]}for(const k of ['start','awake','rday','rhour'])if(s[k]!=null)$(k).value=s[k];if(s.weekday!=null)weekday=s.weekday}catch(e){}
+function save(){try{localStorage.setItem('limitPlan',JSON.stringify({start:$('start').value,awake:$('awake').value,rday:$('rday').value,rhour:$('rhour').value,weekday,tz}))}catch(e){}}
+const ZONES=[["Malaysia","Asia/Kuala_Lumpur"],["Singapore","Asia/Singapore"],["Indonesia (Jakarta)","Asia/Jakarta"],["Indonesia (Bali, Makassar)","Asia/Makassar"],["Indonesia (Jayapura)","Asia/Jayapura"],["Thailand","Asia/Bangkok"],["Vietnam","Asia/Ho_Chi_Minh"],["Philippines","Asia/Manila"],["Brunei","Asia/Brunei"],["Cambodia","Asia/Phnom_Penh"],["Laos","Asia/Vientiane"],["Myanmar","Asia/Yangon"],["China","Asia/Shanghai"],["Hong Kong","Asia/Hong_Kong"],["Taiwan","Asia/Taipei"],["Japan","Asia/Tokyo"],["South Korea","Asia/Seoul"],["Mongolia","Asia/Ulaanbaatar"],["India","Asia/Kolkata"],["Sri Lanka","Asia/Colombo"],["Nepal","Asia/Kathmandu"],["Bangladesh","Asia/Dhaka"],["Pakistan","Asia/Karachi"],["Afghanistan","Asia/Kabul"],["Kazakhstan","Asia/Almaty"],["Uzbekistan","Asia/Tashkent"],["United Arab Emirates","Asia/Dubai"],["Oman","Asia/Muscat"],["Qatar","Asia/Qatar"],["Bahrain","Asia/Bahrain"],["Kuwait","Asia/Kuwait"],["Saudi Arabia","Asia/Riyadh"],["Iran","Asia/Tehran"],["Iraq","Asia/Baghdad"],["Israel","Asia/Jerusalem"],["Jordan","Asia/Amman"],["Lebanon","Asia/Beirut"],["Turkey","Europe/Istanbul"],["Egypt","Africa/Cairo"],["Morocco","Africa/Casablanca"],["Nigeria","Africa/Lagos"],["Ghana","Africa/Accra"],["Kenya","Africa/Nairobi"],["Ethiopia","Africa/Addis_Ababa"],["South Africa","Africa/Johannesburg"],["United Kingdom","Europe/London"],["Ireland","Europe/Dublin"],["Portugal","Europe/Lisbon"],["Spain","Europe/Madrid"],["France","Europe/Paris"],["Belgium","Europe/Brussels"],["Netherlands","Europe/Amsterdam"],["Germany","Europe/Berlin"],["Switzerland","Europe/Zurich"],["Austria","Europe/Vienna"],["Italy","Europe/Rome"],["Denmark","Europe/Copenhagen"],["Norway","Europe/Oslo"],["Sweden","Europe/Stockholm"],["Finland","Europe/Helsinki"],["Poland","Europe/Warsaw"],["Czechia","Europe/Prague"],["Hungary","Europe/Budapest"],["Romania","Europe/Bucharest"],["Greece","Europe/Athens"],["Ukraine","Europe/Kyiv"],["Russia (Moscow)","Europe/Moscow"],["Russia (Vladivostok)","Asia/Vladivostok"],["United States (Pacific)","America/Los_Angeles"],["United States (Mountain)","America/Denver"],["United States (Arizona)","America/Phoenix"],["United States (Central)","America/Chicago"],["United States (Eastern)","America/New_York"],["United States (Alaska)","America/Anchorage"],["United States (Hawaii)","Pacific/Honolulu"],["Canada (Pacific)","America/Vancouver"],["Canada (Mountain)","America/Edmonton"],["Canada (Central)","America/Winnipeg"],["Canada (Eastern)","America/Toronto"],["Canada (Atlantic)","America/Halifax"],["Mexico","America/Mexico_City"],["Guatemala","America/Guatemala"],["Costa Rica","America/Costa_Rica"],["Panama","America/Panama"],["Colombia","America/Bogota"],["Peru","America/Lima"],["Venezuela","America/Caracas"],["Chile","America/Santiago"],["Argentina","America/Argentina/Buenos_Aires"],["Brazil (Sao Paulo)","America/Sao_Paulo"],["Brazil (Manaus)","America/Manaus"],["Australia (Sydney, Melbourne)","Australia/Sydney"],["Australia (Brisbane)","Australia/Brisbane"],["Australia (Adelaide)","Australia/Adelaide"],["Australia (Perth)","Australia/Perth"],["New Zealand","Pacific/Auckland"],["Fiji","Pacific/Fiji"]];
+let tz="Asia/Kuala_Lumpur",zname="Malaysia";
+let devTz="";try{devTz=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(e){}
+if(devTz){let z=ZONES.find(z=>z[1]===devTz);if(!z){try{new Intl.DateTimeFormat("en-US",{timeZone:devTz});z=[devTz.split("/").pop().replace(/_/g," "),devTz];ZONES.unshift(z)}catch(e){}}if(z){tz=z[1];zname=z[0]}}
+const parts=(z,d=new Date())=>Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:z,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",weekday:"short"}).formatToParts(d).map(x=>[x.type,x.value]));
+function off(z){const d=new Date();const p=parts(z,d);const u=Date.UTC(+p.year,p.month-1,+p.day,+p.hour%24,+p.minute);return Math.round((u-Math.floor(d.getTime()/60000)*60000)/9e5)/4}
+const offLabel=z=>{const o=off(z);const a=Math.abs(o),H=Math.floor(a),M=Math.round((a-H)*60);return "UTC"+(o<0?"−":"+")+H+(M?":"+String(M).padStart(2,"0"):"")};
+function nowMYT(){const p=parts(tz);return {h:(+p.hour%24)+(+p.minute)/60,dow:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].indexOf(p.weekday)}}
+const peakStart=()=>((5-off("America/Los_Angeles")+off(tz))%24+24)%24;
+function draw(){
+  const s=$('start').value/2;let e=$('awake').value/2;if(e===23.5)e=24;
+  let end=e<=s?e+24:e;
+  $('startOut').textContent=fmt(s);$('awakeOut').textContent=e===24?'midnight':fmt(e);
+  $('wd').setAttribute('aria-pressed',weekday);$('we').setAttribute('aria-pressed',!weekday);
+  const wins=[];for(let t=s;t<end;t+=5)wins.push([t,t+5]);
+  const n=nowMYT();
+  let html='';
+  for(let h=0;h<24;h+=3)html+=`<i class="tick" style="left:${pct(h)}"></i>`;
+  const idleA=end%24,idleB=s;
+  const seg=(a,b,cls,inner='')=>{let out='';a=((a%24)+24)%24;let len=b-a;if(len<=0)len+=24;if(a+len<=24)out+=`<div class="${cls}" style="left:${pct(a)};width:${pct(len)}">${inner}</div>`;else{out+=`<div class="${cls}" style="left:${pct(a)};width:${pct(24-a)}">${inner}</div><div class="${cls}" style="left:0;width:${pct(a+len-24)}"></div>`}return out};
+  const pk=peakStart();if(weekday)html+=seg(pk,pk+6,'peak');
+  if(end-s<24)html+=seg(idleA,idleB<=idleA?idleB+24:idleB,'sleep');
+  let nextIdx=-1;const nh=n.h<s?n.h+24:n.h;
+  wins.forEach((w,i)=>{if(nextIdx<0&&w[1]>nh)nextIdx=i});
+  wins.forEach((w,i)=>{const a=w[0],b=Math.min(w[1],end);
+    html+=seg(a,b,'win'+(i===nextIdx?' next':''),`<b>Window ${i+1}</b><span>${fmt(a)} to ${fmt(w[1])}</span>`)});
+  html+=`<i class="now" style="left:${pct(n.h)}"></i><span class="nowlab" style="left:clamp(30px,${pct(n.h)},calc(100% - 30px))">Now ${fmt(n.h)}</span>`;
+  $('track').innerHTML=html;
+  const inPeak=h=>weekday&&((h-pk)%24+24)%24<6;
+  const peakWins=wins.filter(w=>{for(let t=w[0];t<w[1];t+=.5)if(inPeak(t))return true;return false}).length;
+  const best=wins.find(w=>!inPeak(w[0])&&!inPeak(w[1]-.5));
+  const warm=s+2;const job=((s-3)%24+24)%24;
+  $('plan').innerHTML=[
+    [wins.length,'fresh windows today',`From ${fmt(s)} to ${e===24?'midnight':fmt(e)}, if you use each one until it resets.`],
+    [fmt(s+5),'first refill',`Window 1 refills five hours after your ${fmt(s)} first message.`],
+    [peakWins?peakWins+(peakWins>1?' windows':' window'):'None','touch busy hours',weekday?`${fmt(pk)} to ${fmt(pk+6)} on weekdays may drain faster, per a reported change.`:'No reported busy hours on weekends.'],
+    [fmt(warm),'start heavy work',`Ping at ${fmt(s)} to start the clock, start real work at ${fmt(warm)}, and a full refill lands ${fmt(s+5)}, three hours in.`]
+  ].map(([t,l,p])=>`<div class="card"><div class="t">${t}</div><b>${l}</b><p>${p}</p></div>`).join('');
+  const rd=+$('rday').value,rh=+$('rhour').value;
+  $('week').innerHTML=Array.from({length:7},(_,i)=>{const d=(rd+i)%7;const fill=Math.round((i+1)/7*100);
+    return `<div class="day${i===0?' reset':''}${d===n.dow?' today':''}"><b>${days[d]}</b>${d===n.dow?'today':'&nbsp;'}<div class="bar"><i style="height:${fill}%"></i></div>${fill}%${i===0?`<div class="tag">Resets ${fmt(rh)}</div>`:''}</div>`}).join('');
+  const tips=[
+    `<b>Start the clock before you need it.</b> The window starts at your first message, not when you sit down to work. Send a one-line message at ${fmt(s)}, say when you wake, and do the heavy work from ${fmt(warm)}. You hit a full refill at ${fmt(s+5)} instead of waiting until ${fmt(warm+5)}.`,
+    `<b>Put big scheduled runs at a reset.</b> Line up long Claude Code jobs or batch tasks for ${wins.slice(1,4).map(w=>fmt(w[0])).join(', ')}, when a window has just refilled, so they don't stop halfway.`,
+    weekday?`<b>Keep the night for light work on weekdays.</b> ${fmt(pk)} to ${fmt(pk+6)} ${zname} time is reported as busy hours, so heavy runs there use the 5-hour limit faster. Mornings and afternoons are the calm stretch for you.`:`<b>Weekends are the cheap days.</b> No busy hours are reported, so this is a good time for long unattended runs.`,
+    `<b>Watch the weekly bar, not just the 5-hour one.</b> Back-to-back windows can use up the weekly cap in a few days. If you're past the even-pace bar for ${days[(rd+3)%7]}, save the big jobs for after ${days[rd]} ${fmt(rh)}.`,
+    `<b>Overnight jobs need a window too.</b> A job at ${fmt(job)} opens a window that runs until ${fmt(job+5)}. Your ${fmt(s)} messages then share that window, and every later reset moves to ${fmt(job+5)}, ${fmt(job+10)} and so on.`
+  ];
+  $('tips').innerHTML=tips.map(t=>`<li>${t}</li>`).join('');
+  $('tzName').textContent=zname;document.querySelectorAll('.cn').forEach(e=>e.textContent=zname);$('pkText').textContent=fmt(pk)+' to '+fmt(pk+6);
+  save();
+}
+['start','awake','rday','rhour'].forEach(id=>$(id).addEventListener('input',draw));
+$('wd').onclick=()=>{weekday=true;draw()};$('we').onclick=()=>{weekday=false;draw()};
+weekday=nowMYT().dow<5;
+const btn=$('tzBtn'),pop=$('tzPop'),q=$('tzSearch'),list=$('tzList');let hi=0,shown=[];
+function renderList(){const t=q.value.trim().toLowerCase();shown=ZONES.filter(z=>!t||z[0].toLowerCase().includes(t)||z[1].toLowerCase().includes(t));hi=Math.min(hi,Math.max(shown.length-1,0));
+  list.innerHTML=shown.length?shown.map((z,i)=>`<li role="option" data-i="${i}" aria-selected="${z[1]===tz}" class="${i===hi?'hi':''}"><span>${z[0]}${z[1]===devTz?' · this device':''}</span><small>${offLabel(z[1])}</small></li>`).join(''):'<li class="none">No match. Try a nearby country or city.</li>';
+  const h=list.querySelector('.hi');if(h)h.scrollIntoView({block:'nearest'})}
+function openPop(){pop.hidden=false;btn.setAttribute('aria-expanded','true');q.value='';hi=Math.max(0,ZONES.findIndex(z=>z[1]===tz));renderList();q.focus()}
+function closePop(){pop.hidden=true;btn.setAttribute('aria-expanded','false')}
+function pick(z){const d=off(z[1])-off(tz);let t=((+$('rday').value*24+ +$('rhour').value+Math.round(d))%168+168)%168;$('rday').value=Math.floor(t/24);$('rhour').value=t%24;tz=z[1];zname=z[0];closePop();btn.focus();weekday=nowMYT().dow<5;draw()}
+btn.onclick=()=>pop.hidden?openPop():closePop();
+q.oninput=()=>{hi=0;renderList()};
+q.onkeydown=e=>{if(e.key==='ArrowDown'){hi=Math.min(hi+1,shown.length-1);renderList();e.preventDefault()}else if(e.key==='ArrowUp'){hi=Math.max(hi-1,0);renderList();e.preventDefault()}else if(e.key==='Enter'){if(shown[hi])pick(shown[hi]);e.preventDefault()}else if(e.key==='Escape'){closePop();btn.focus()}};
+list.onclick=e=>{const li=e.target.closest('li[data-i]');if(li)pick(shown[+li.dataset.i])};
+document.addEventListener('click',e=>{if(!pop.hidden&&!e.target.closest('.tzwrap'))closePop()});
+draw();setInterval(draw,60000);
+}
+</script>
+</body>
+</html>
