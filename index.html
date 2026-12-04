@@ -80,6 +80,25 @@ input[type=range]{width:100%;accent-color:var(--ink);height:28px}
 .ybar i.mine{background:var(--block);top:5px;bottom:5px}
 .yrow .n{font-variant-numeric:tabular-nums;font-size:14px;text-align:right;white-space:nowrap}
 .yrow.cur{font-weight:600}
+.auto{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:start}
+.trow{border:1px solid var(--line);padding:10px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:8px;align-items:center}
+.trow input[type=text],.trow textarea,.trow select{font:inherit;font-size:16px;padding:7px 8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0}
+.trow textarea{grid-column:1/-1;resize:vertical;font-size:15px}
+.trow .x{font:inherit;font-size:20px;line-height:1;width:40px;height:40px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.btn{font:inherit;font-size:15px;font-weight:600;padding:9px 16px;min-height:42px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn:focus-visible,.trow .x:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--ink)}
+.sched{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.sched li{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.sched .t{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sched small{display:block;color:var(--mute);font-size:14px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:0 6px;border:1px solid var(--ink);margin-left:6px;vertical-align:1px}
+.pill.h{background:var(--ink);color:var(--bg)}
+#prompt{width:100%;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:12px;border:1px solid var(--ink);background:var(--soft);color:var(--ink);resize:vertical}
+@media(max-width:820px){.auto{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.trow{grid-template-columns:repeat(3,minmax(0,1fr)) 40px;gap:6px}.trow select{padding:7px 4px;font-size:15px}.trow .nm{grid-column:1/-1}}
 .plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px;margin-top:22px}
 .card{border:1px solid var(--line);padding:12px 14px}
 .card .t{font-size:28px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -143,7 +162,7 @@ a{color:var(--ink)}
   </div>
 
   <div class="views" role="tablist" aria-label="View">
-    <button role="tab" data-v="day">Day</button><button role="tab" data-v="week">Week</button><button role="tab" data-v="month">Month</button><button role="tab" data-v="year">Year</button>
+    <button role="tab" data-v="day">Day</button><button role="tab" data-v="week">Week</button><button role="tab" data-v="month">Month</button><button role="tab" data-v="year">Year</button><button role="tab" data-v="auto">Automate</button>
   </div>
   <div id="vDay">
   <div class="ruler" aria-label="24-hour timeline">
@@ -164,6 +183,26 @@ a{color:var(--ink)}
   <div id="vMonth" hidden><p class="vsum" id="moSum"></p><div class="cal" id="cal"></div></div>
   <div id="vYear" hidden><p class="vsum" id="yrSum"></p><div id="yrRows"></div>
     <div class="legend"><span><i class="sw" style="background:var(--block)"></i>Windows on your schedule</span><span><i class="sw" style="background:var(--plane)"></i>Clock maximum if used non-stop (4.8 a day)</span></div></div>
+  <div id="vAuto" hidden>
+    <p class="vsum">List what you want Claude to do on its own. The planner puts heavy jobs right after a window refills and outside busy hours, slips light jobs into time you're already using, then writes a prompt you paste into Claude to set them up.</p>
+    <div class="auto">
+      <div>
+        <div id="taskRows"></div>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="btn" id="addTask">Add a task</button>
+          <label class="chk"><input type="checkbox" id="warm" checked> Add a warm-up ping at <span id="warmT"></span></label>
+        </div>
+        <p class="small">Heavy means long Claude Code runs, research or big files. Light means a quick summary or reply. Time "Auto" lets the planner choose.</p>
+      </div>
+      <div>
+        <h2 style="font-size:19px">Your schedule</h2>
+        <ol class="sched" id="sched"></ol>
+        <div class="row" style="justify-content:space-between;margin:16px 0 8px"><h2 style="font-size:19px;margin:0">Prompt to paste into Claude</h2><button type="button" class="btn pri" id="copyBtn">Copy prompt</button></div>
+        <textarea id="prompt" readonly rows="14" aria-label="Generated prompt"></textarea>
+        <p class="small" id="copyMsg" aria-live="polite">Paste it into the Claude app or Claude Code. Claude will create the scheduled tasks and list them back for you to check.</p>
+      </div>
+    </div>
+  </div>
 </div></div>
 
 <div class="band" style="background:var(--soft)"><div class="wrap two">
@@ -260,13 +299,69 @@ function draw(){
   $('tips').innerHTML=tips.map(t=>`<li>${t}</li>`).join('');
   $('tzName').textContent=zname;document.querySelectorAll('.cn').forEach(e=>e.textContent=zname);$('pkText').textContent=fmt(pk)+' to '+fmt(pk+6);
   renderViews(wins,s,end,pk);
+  renderAuto(wins,s,end,pk);
   save();
 }
 let view='day';try{view=localStorage.getItem('limitView')||'day'}catch(e){}
-function setView(v){view=v;document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));$('vDay').hidden=v!=='day';$('vWeek').hidden=v!=='week';$('vMonth').hidden=v!=='month';$('vYear').hidden=v!=='year';try{localStorage.setItem('limitView',v)}catch(e){}}
+function setView(v){view=v;document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));$('vDay').hidden=v!=='day';$('vWeek').hidden=v!=='week';$('vMonth').hidden=v!=='month';$('vYear').hidden=v!=='year';$('vAuto').hidden=v!=='auto';try{localStorage.setItem('limitView',v)}catch(e){}}
 document.querySelectorAll('.views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const dayOf=(y,m,d)=>{const t=new Date(Date.UTC(y,m,d));return {y:t.getUTCFullYear(),m:t.getUTCMonth(),d:t.getUTCDate(),dow:(t.getUTCDay()+6)%7}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tasks=[{name:'Morning inbox summary',size:'light',rep:'daily',at:'auto',what:'Summarize my unread emails from the last 24 hours in 5 bullet points, most urgent first.'},{name:'Review yesterday’s code',size:'heavy',rep:'weekdays',at:'auto',what:'Review the commits pushed to my main repositories in the last day and list bugs, risky changes and missing tests.'},{name:'Plan my week',size:'heavy',rep:'weekly',at:'auto',what:'Look at my open tasks and calendar for the coming week and draft a day-by-day plan with the 3 priorities for each day.'}];
+try{const t=JSON.parse(localStorage.getItem('limitTasks')||'null');if(Array.isArray(t))tasks=t}catch(e){}
+const saveTasks=()=>{try{localStorage.setItem('limitTasks',JSON.stringify(tasks))}catch(e){}};
+const REP={daily:'Every day',weekdays:'Weekdays',weekly:'Weekly',once:'Once'};
+function taskRows(){
+  const opts=['<option value="auto">Auto</option>'].concat(Array.from({length:48},(_,i)=>`<option value="${i/2}">${fmt(i/2)}</option>`)).join('');
+  $('taskRows').innerHTML=tasks.map((t,i)=>`<div class="trow" data-i="${i}">
+    <input type="text" class="nm" data-k="name" aria-label="Task name" placeholder="Task name" value="${esc(t.name)}">
+    <select data-k="size" aria-label="Size"><option value="light">Light</option><option value="heavy">Heavy</option></select>
+    <select data-k="rep" aria-label="Repeat">${Object.entries(REP).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+    <select data-k="at" aria-label="Time">${opts}</select>
+    <button type="button" class="x" aria-label="Remove task">×</button>
+    <textarea data-k="what" rows="2" aria-label="What Claude should do" placeholder="What should Claude do?">${esc(t.what)}</textarea></div>`).join('')||'<p class="small">No tasks yet. Add one to start.</p>';
+  $('taskRows').querySelectorAll('.trow').forEach(r=>{const t=tasks[+r.dataset.i];r.querySelector('[data-k=size]').value=t.size;r.querySelector('[data-k=rep]').value=t.rep;r.querySelector('[data-k=at]').value=String(t.at)});
+}
+$('taskRows').addEventListener('input',e=>{const r=e.target.closest('.trow');if(!r||!e.target.dataset.k)return;tasks[+r.dataset.i][e.target.dataset.k]=e.target.value;saveTasks();draw()});
+$('taskRows').addEventListener('click',e=>{if(!e.target.classList.contains('x'))return;tasks.splice(+e.target.closest('.trow').dataset.i,1);saveTasks();taskRows();draw()});
+$('addTask').onclick=()=>{tasks.push({name:'',size:'light',rep:'daily',at:'auto',what:''});saveTasks();taskRows();draw();const n=$('taskRows').querySelectorAll('.nm');n[n.length-1].focus()};
+$('warm').onchange=()=>draw();
+$('copyBtn').onclick=async()=>{const ta=$('prompt');let ok=false;try{await navigator.clipboard.writeText(ta.value);ok=true}catch(e){try{ta.select();ok=document.execCommand('copy')}catch(e2){}}
+  $('copyMsg').textContent=ok?'Copied. Paste it into Claude.':'Copy didn’t work here. The text is selected, so press Ctrl+C or Cmd+C.';if(!ok)ta.select()};
+function renderAuto(wins,s,end,pk){
+  const warm=$('warm').checked;$('warmT').textContent=fmt(s);
+  const busy=h=>((h-pk)%24+24)%24<6;
+  const winOf=h=>{let x=h<s?h+24:h;const i=wins.findIndex(w=>x>=w[0]&&x<w[1]);return i};
+  const starts=wins.map(w=>w[0]);
+  const heavySlots=(warm?starts.slice(1):starts).filter(h=>!busy(h));
+  const hs=heavySlots.length?heavySlots:(warm?starts.slice(1):starts);
+  const lightSlots=wins.map(w=>Math.min(w[0]+3,end-1)).filter(h=>!busy(h));
+  const ls=lightSlots.length?lightSlots:wins.map(w=>w[0]+3);
+  const use={};let hk=0,lk=0;const rd=+$('rday').value,rh=+$('rhour').value;
+  const items=[];
+  if(warm)items.push({name:'Warm-up ping',size:'light',rep:'daily',time:s,what:'Reply with just "ok". Do not use any tools or read any files.',why:'Starts window 1 so it refills at '+fmt(s+5)});
+  tasks.forEach(t=>{if(!t.name.trim()&&!t.what.trim())return;let time,why;
+    if(t.at!=='auto'){time=+t.at;const w=winOf(time);why=w<0?'Outside your hours, so it opens its own window':`Inside window ${w+1}`+(busy(time)&&t.rep!=='weekly'?', in weekday busy hours':'')}
+    else if(t.size==='heavy'){time=hs[hk%hs.length];hk++;why=`Right as window ${winOf(time)+1} refills, outside busy hours`}
+    else{time=ls[lk%ls.length];lk++;why=`Late in window ${winOf(time)+1}, using what's left of it`}
+    const k=Math.round(time*4);use[k]=(use[k]||0)+1;time+=(use[k]-1)*0.25;
+    let day='';if(t.rep==='weekly'){day=days[(rd+(time<rh?1:0))%7];why+=`, the first ${day} after your weekly reset`}
+    items.push({...t,time,day,why})});
+  items.sort((a,b)=>((a.time<s?a.time+24:a.time)-(b.time<s?b.time+24:b.time)));
+  const when=i=>i.rep==='daily'?'every day':i.rep==='weekdays'?'Monday to Friday':i.rep==='weekly'?'every '+({Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'})[i.day]:'once, on the next day this time comes round';
+  $('sched').innerHTML=items.length?items.map(i=>`<li><span class="t">${fmt(i.time)}</span><span>${esc(i.name||'Untitled task')}<span class="pill${i.size==='heavy'?' h':''}">${i.size==='heavy'?'Heavy':'Light'}</span><small>${esc(when(i).replace(/^./,c=>c.toUpperCase()))}. ${esc(i.why)}.</small></span></li>`).join(''):'<li><span></span><span class="small">Add a task to see it placed here.</span></li>';
+  const lines=items.map((i,n)=>`${n+1}. ${i.name||'Untitled task'}\n   When: ${when(i)} at ${fmt(i.time)}\n   Instructions: ${(i.what||'(add instructions)').trim()}`).join('\n\n');
+  $('prompt').value=items.length?`Please set up these scheduled tasks for me. My time zone is ${zname} (${tz}, ${offLabel(tz)}). Use all times exactly as written, in that time zone.
+
+Why these times: Claude usage runs in 5-hour windows that start with the first message. I've placed heavy jobs right after a window refills and outside the weekday busy hours (${fmt(pk)} to ${fmt(pk+6)} my time), and light jobs inside windows I'm already using.
+
+Create them with the scheduled tasks feature you have here (for example scheduled tasks in the Claude app, or /schedule in Claude Code). If a task needs an app or connector you can't reach, tell me which one instead of skipping it.
+
+${lines}
+
+When you're done, list every task with its name, schedule in my time zone, and whether it was created.`:'';
+}
 function renderViews(wins,s,end,pk){
   const p=parts(tz);const Y=+p.year,M=p.month-1,D=+p.day;
   const perDay=wins.length,rd=+$('rday').value,rh=+$('rhour').value;
@@ -302,7 +397,8 @@ function renderViews(wins,s,end,pk){
 ['start','awake','rday','rhour'].forEach(id=>$(id).addEventListener('input',draw));
 $('wd').onclick=()=>{weekday=true;draw()};$('we').onclick=()=>{weekday=false;draw()};
 weekday=nowMYT().dow<5;
-setView(['day','week','month','year'].includes(view)?view:'day');
+taskRows();
+setView(['day','week','month','year','auto'].includes(view)?view:'day');
 const btn=$('tzBtn'),pop=$('tzPop'),q=$('tzSearch'),list=$('tzList');let hi=0,shown=[];
 function renderList(){const t=q.value.trim().toLowerCase();shown=ZONES.filter(z=>!t||z[0].toLowerCase().includes(t)||z[1].toLowerCase().includes(t));hi=Math.min(hi,Math.max(shown.length-1,0));
   list.innerHTML=shown.length?shown.map((z,i)=>`<li role="option" data-i="${i}" aria-selected="${z[1]===tz}" class="${i===hi?'hi':''}"><span>${z[0]}${z[1]===devTz?' · this device':''}</span><small>${offLabel(z[1])}</small></li>`).join(''):'<li class="none">No match. Try a nearby country or city.</li>';
