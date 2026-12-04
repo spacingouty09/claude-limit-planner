@@ -31,8 +31,8 @@ Tabs above the timeline switch between four views. They all use your sliders and
 
 The counts repeat the same daily schedule every day. In practice the weekly limit caps you before the clock does.
 
-### Automate: plan tasks and get a ready-made prompt
-The **Automate** tab turns your plan into scheduled tasks:
+### Plan yours: plan tasks and get a ready-made prompt
+Click the yellow **Plan yours** button next to the view tabs. A planning panel opens on the right (full screen on a phone) and turns your plan into scheduled tasks:
 
 1. List what you want Claude to do on its own. Give each task a name, a size (**Light** or **Heavy**), how often it repeats (every day, weekdays, weekly or once), a time or **Auto**, and the instructions.
 2. The planner places each task. Heavy tasks start right as a window refills and stay out of weekday busy hours. Light tasks go late in a window you're already using, so they spend time you'd otherwise lose. Weekly tasks land on the first day after your weekly reset. An optional warm-up ping at your first-message time starts the day's first window.
@@ -40,7 +40,7 @@ The **Automate** tab turns your plan into scheduled tasks:
 
 Your tasks are saved in your own browser.
 
-![Automate tab with a generated prompt](docs/view-automate.png)
+![Plan yours panel open beside the timeline](docs/view-automate.png)
 
 ### Country and time zone picker
 Click the country under the title to open a searchable list of about 100 countries and regions, each with its UTC offset. The page picks your country from your device's time zone, with no location permission prompt. If you choose a different one, the page remembers it.
